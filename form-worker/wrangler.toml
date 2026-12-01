@@ -12,3 +12,7 @@ workers_dev = true
 SITE_URL = "https://logitrade.md"
 TO_EMAIL = "office@logitrade.md"
 FROM_EMAIL = "Logitrade website <website@logitrade.md>"
+
+# Keep the worker's logs (including rejected Turnstile checks) in the Cloudflare dashboard.
+[observability]
+enabled = true

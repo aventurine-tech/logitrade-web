@@ -90,6 +90,29 @@ async function sendEmail(env, payload) {
   return Boolean(res && res.ok);
 }
 
+/** Hostnames the Turnstile widget is allowed to be solved on. */
+const TURNSTILE_HOSTS = ['logitrade.md', 'www.logitrade.md'];
+
+/** Server-side Turnstile check (siteverify). Fails closed: a missing secret, a
+ *  missing token, a network error or a token issued on another site all reject. */
+async function verifyTurnstile(env, form, request) {
+  if (!env.TURNSTILE_SECRET) return { ok: false, reason: 'missing-secret' };
+  const token = String(form.get('cf-turnstile-response') ?? '');
+  if (!token || token.length > 2048) return { ok: false, reason: 'missing-token' };
+
+  const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (ip) body.set('remoteip', ip);
+
+  const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body })
+    .then((r) => r.json())
+    .catch(() => null);
+  if (!result) return { ok: false, reason: 'siteverify-unreachable' };
+  if (!result.success) return { ok: false, reason: (result['error-codes'] ?? []).join(',') || 'failed' };
+  if (!TURNSTILE_HOSTS.includes(result.hostname)) return { ok: false, reason: `hostname:${result.hostname}` };
+  return { ok: true };
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'POST') {
@@ -112,15 +135,11 @@ export default {
     // Honeypot: real people never see or fill this field. Pretend it worked.
     if (form.get('website')) return to('thanks');
 
-    const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: new URLSearchParams({
-        secret: env.TURNSTILE_SECRET,
-        response: String(form.get('cf-turnstile-response') ?? ''),
-        remoteip: request.headers.get('CF-Connecting-IP') ?? '',
-      }),
-    }).then((r) => r.json()).catch(() => ({ success: false }));
-    if (!verify.success) return fail('captcha');
+    const verify = await verifyTurnstile(env, form, request);
+    if (!verify.ok) {
+      console.log(JSON.stringify({ turnstile: 'rejected', topic, reason: verify.reason }));
+      return fail('captcha');
+    }
 
     const f = {};
     for (const [key, max] of Object.entries(LIMITS)) {
