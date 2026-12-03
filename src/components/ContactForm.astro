@@ -157,10 +157,16 @@ const siteKey = '0x4AAAAAAGeHM0noiBVOKX2n';
           </>
         ) : (
           <>
-            <label>
-              {c.email} *
-              <input name="email" type="email" autocomplete="email" maxlength="200" required />
-            </label>
+            <div class="form__row">
+              <label>
+                {c.email} *
+                <input name="email" type="email" autocomplete="email" maxlength="200" required />
+              </label>
+              <label>
+                {sh.phone} *
+                <input name="phone" type="tel" autocomplete="tel" maxlength="40" required />
+              </label>
+            </div>
             <label>
               {c.company}
               <input name="company" autocomplete="organization" maxlength="160" />
