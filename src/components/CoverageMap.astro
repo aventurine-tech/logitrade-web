@@ -4,10 +4,8 @@ import {
   hubTown,
   outline,
   regionIds,
-  regionShapes,
   towns,
   viewBox,
-  type RegionId,
 } from '../data/moldova-map';
 
 interface Props {
@@ -51,7 +49,6 @@ function arrow(from: Pt, to: Pt): string {
 const label = (x: number, gap: number) =>
   x > 200 ? { x: x - gap, 'text-anchor': 'end' as const } : { x: x + gap, 'text-anchor': 'start' as const };
 const pts = (p: Pt[]) => p.map((q) => q.join(',')).join(' ');
-const regionOf = (id: RegionId) => id;
 ---
 
 <section class="section coverage">
@@ -81,31 +78,13 @@ const regionOf = (id: RegionId) => id;
     <figure class="coverage__map reveal">
       <svg viewBox={viewBox} role="img" aria-label={c.title} data-map data-active="">
         <defs>
-          <clipPath id="md-clip">
-            <path d={outline}></path>
-          </clipPath>
-          {
-            regionIds.map((id) => (
-              <clipPath id={`md-clip-${id}`}>
-                <polygon points={regionShapes[id]} />
-              </clipPath>
-            ))
-          }
           <marker id="md-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill="#e2434c"></path>
           </marker>
         </defs>
 
-        <!-- Regions: the outline clipped three times -->
-        <g clip-path="url(#md-clip)">
-          {
-            regionIds.map((id) => (
-              <g clip-path={`url(#md-clip-${id})`}>
-                <path d={outline} class={`region region--${regionOf(id)}`} data-region={id} />
-              </g>
-            ))
-          }
-        </g>
+        <!-- The country, filled in one colour -->
+        <path d={outline} class="region" />
         <path d={outline} class="outline"></path>
 
         <polyline points={pts(regions.map((r) => r.hub.xy))} class="trunk" />
@@ -256,18 +235,9 @@ const regionOf = (id: RegionId) => id;
     filter: drop-shadow(0 20px 30px rgba(10, 31, 60, 0.18));
   }
 
-  /* Regions */
+  /* The whole country is one colour; regions only show through the hubs, towns and arrows. */
   .region {
-    transition: fill 0.3s;
-  }
-  .region--north {
-    fill: #1a4b8a;
-  }
-  .region--centre {
-    fill: #143d73;
-  }
-  .region--south {
-    fill: #0f305c;
+    fill: #164377;
   }
   .outline {
     fill: none;
@@ -283,14 +253,6 @@ const regionOf = (id: RegionId) => id;
   }
 
   /* Active region (set from JS via data-active) */
-  [data-active]:not([data-active='']) .region {
-    fill: #0c2648;
-  }
-  [data-active='north'] .region.region--north,
-  [data-active='centre'] .region.region--centre,
-  [data-active='south'] .region.region--south {
-    fill: #2563b8;
-  }
   [data-active]:not([data-active='']) .city--town .town {
     opacity: 0.35;
   }
