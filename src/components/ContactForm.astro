@@ -1,8 +1,9 @@
 ---
-// The site's message form, used on the contact page and the producers page.
-// It posts to the form worker (form-worker/) once the deploy sets its URL and the
-// Turnstile site key; until then it just shows the thank-you page.
-import { path, t, type Locale } from '../i18n';
+// The site's message form, used on the contact, producers, shops and careers pages.
+// It is sent in the background to the shared form handler (see README, "Contact form"),
+// which checks Cloudflare Turnstile and emails the message to the office. After a
+// message is sent the fields are replaced by a thank-you box.
+import { t, type Locale } from '../i18n';
 import { getJobs } from '../data/jobs';
 
 interface Props {
@@ -26,20 +27,15 @@ const title = { contact: c.formTitle, partner: p.formTitle, shop: sh.formTitle, 
 const lead = { contact: '', partner: p.formLead, shop: sh.formLead, job: cr.formLead }[topic];
 const send = { contact: c.send, partner: p.send, shop: sh.send, job: cr.send }[topic];
 
-const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT as string | undefined;
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined;
-const live = Boolean(endpoint && siteKey);
+// Both values are public: the handler's address and the Turnstile widget's site key.
+const endpoint = 'https://aventurine.tech/static-forms/';
+const siteKey = '0x4AAAAAAGeHM0noiBVOKX2n';
 ---
 
-<form
-  id="form"
-  class="card form reveal"
-  action={live ? endpoint : path(locale, '/thanks')}
-  method={live ? 'post' : 'get'}
-  enctype={live && topic === 'job' ? 'multipart/form-data' : undefined}
->
+<form id="form" class="card form reveal" method="post">
   <h2>{title}</h2>
   {lead && <p class="form__lead">{lead}</p>}
+  <input type="hidden" name="site" value="logitrade.md" />
   <input type="hidden" name="lang" value={locale} />
   <input type="hidden" name="topic" value={topic} />
   <label class="hp" aria-hidden="true">
@@ -179,21 +175,96 @@ const live = Boolean(endpoint && siteKey);
       </>
     )
   }
-  {live && <div class="cf-turnstile" data-sitekey={siteKey} data-theme="dark" data-language={locale} data-size="flexible"></div>}
+  <div class="form__check" data-form-check></div>
   <p class="form__error" role="alert" data-form-error hidden></p>
   <button class="btn btn--primary" type="submit">{send}</button>
   {topic === 'contact' && <p class="form__note">{c.formNote}</p>}
+  <div class="form__done" role="status" tabindex="-1" data-form-done hidden>
+    <h2>{d.thanks.title}</h2>
+    <p>{d.thanks.lead}</p>
+  </div>
 </form>
 
-{live && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
-<script is:inline define:vars={{ errors: c.formErrors }}>
-  // The form worker redirects back with ?form=<reason> when a message could not be sent.
-  var reason = new URLSearchParams(location.search).get('form');
-  var box = document.querySelector('[data-form-error]');
-  if (reason && box) {
-    box.textContent = errors[reason] || errors.error;
-    box.hidden = false;
+<script is:inline define:vars={{ errors: c.formErrors, endpoint, siteKey, locale }}>
+  var form = document.getElementById('form');
+  var box = form.querySelector('[data-form-error]');
+  var button = form.querySelector('[type=submit]');
+  var widget;
+  var busy = false;
+
+  function say(reason) {
+    box.textContent = reason ? errors[reason] || errors.error : '';
+    box.hidden = !reason;
   }
+
+  // The robot check is always shown, between the last field and the button.
+  window.logitradeTurnstile = function () {
+    widget = window.turnstile.render(form.querySelector('[data-form-check]'), {
+      sitekey: siteKey,
+      language: locale,
+      theme: 'dark',
+      appearance: 'always',
+      size: 'flexible',
+    });
+  };
+  var api = document.createElement('script');
+  api.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=logitradeTurnstile';
+  api.async = true;
+  document.head.appendChild(api);
+
+  // The browser has already checked the required fields when this runs.
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var data = new FormData(form);
+    if (!data.get('cf-turnstile-response')) {
+      say('captcha');
+      return;
+    }
+    // The handler takes one "name" field and calls the products field "product".
+    data.set('name', ((data.get('firstName') || '') + ' ' + (data.get('lastName') || '')).trim());
+    data.delete('firstName');
+    data.delete('lastName');
+    if (data.has('products')) {
+      data.set('product', data.get('products'));
+      data.delete('products');
+    }
+
+    busy = true;
+    button.disabled = true;
+    say('');
+    fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
+      .then(function (r) {
+        return r
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (j) {
+            return r.ok && j.success ? '' : j.reason || 'error';
+          });
+      })
+      .catch(function () {
+        return 'error';
+      })
+      .then(function (reason) {
+        busy = false;
+        button.disabled = false;
+        if (window.turnstile && widget !== undefined) window.turnstile.reset(widget);
+        if (reason) {
+          say(reason);
+          return;
+        }
+        // Sent: hide the fields and leave only the thank-you box.
+        form.reset();
+        var done = form.querySelector('[data-form-done]');
+        done.hidden = false;
+        form.classList.add('is-done');
+        done.focus({ preventScroll: true });
+        done.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+  });
+
   // Check the CV before upload so a too-large file fails at once, not after sending.
   var cv = document.querySelector('[data-cv]');
   if (cv) {
@@ -215,6 +286,25 @@ const live = Boolean(endpoint && siteKey);
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+  .form.is-done > :not(.form__done) {
+    display: none;
+  }
+  .form__done {
+    text-align: center;
+    padding: 28px 8px;
+    outline: none;
+  }
+  .form__done p {
+    margin: 10px 0 0;
+    color: var(--muted);
+  }
+  .form__check {
+    min-height: 65px;
+  }
+  .form .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
   }
   .form__error {
     margin: 0;
