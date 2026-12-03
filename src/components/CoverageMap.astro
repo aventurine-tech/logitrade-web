@@ -1,7 +1,6 @@
 ---
 import { t, type Locale } from '../i18n';
 import {
-  borders,
   hubTown,
   outline,
   regionIds,
@@ -106,7 +105,6 @@ const regionOf = (id: RegionId) => id;
               </g>
             ))
           }
-          {borders.map((b) => <polyline points={pts(b as Pt[])} class="border" />)}
         </g>
         <path d={outline} class="outline"></path>
 
@@ -270,12 +268,6 @@ const regionOf = (id: RegionId) => id;
   }
   .region--south {
     fill: #0f305c;
-  }
-  .border {
-    fill: none;
-    stroke: rgba(255, 255, 255, 0.55);
-    stroke-width: 1.5;
-    stroke-dasharray: 5 4;
   }
   .outline {
     fill: none;

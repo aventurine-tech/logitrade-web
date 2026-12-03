@@ -11,8 +11,6 @@ export type RegionId = (typeof regionIds)[number];
 /** Clip polygons (SVG points) that cut the outline into the three regions. */
 export const regionShapes: Record<RegionId, string> = {"north": "-2000,-2000 2000,-2000 2000,107.3 440.8,107.3 267.7,123.4 213.7,171.6 -13.5,187.6 -2000,187.6", "centre": "-2000,187.6 -13.5,187.6 213.7,171.6 267.7,123.4 440.8,107.3 2000,107.3 2000,294.1 440.8,294.1 -13.5,319.4 -2000,319.4", "south": "-2000,319.4 -13.5,319.4 440.8,294.1 2000,294.1 2000,2000 -2000,2000"};
 
-/** Boundary lines between regions, for drawing. */
-export const borders: [number, number][][] = [[[-13.5, 187.6], [213.7, 171.6], [267.7, 123.4], [440.8, 107.3]], [[-13.5, 319.4], [440.8, 294.1]]];
 
 /** Regional hub town per region (confirmed by Logitrade, 2026-11-26). */
 export const hubTown: Record<RegionId, string> = { north: 'Bălți', centre: 'Chișinău', south: 'Cahul' };
