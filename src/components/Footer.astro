@@ -10,6 +10,12 @@ const { locale } = Astro.props;
 const d = t(locale);
 const contact = getContact(locale);
 const year = new Date().getFullYear();
+// The notice itself is published in Romanian only (public/protectia-datelor/).
+const dataProtection: Record<string, string> = {
+  ro: 'Protecția datelor cu caracter personal',
+  en: 'Personal data protection',
+  ru: 'Защита персональных данных',
+};
 ---
 
 <footer class="site-footer">
@@ -40,11 +46,19 @@ const year = new Date().getFullYear();
   </div>
   <div class="container site-footer__bottom">
     <span>© {year} {company.legalName} · IDNO {company.idno}. {d.footer.rights}</span>
-    <a href={path(locale, '/privacy')}>{d.footer.privacy}</a>
+    <span class="site-footer__legal">
+      <a href={path(locale, '/privacy')}>{d.footer.privacy}</a>
+      <a href="/protectia-datelor/">{dataProtection[locale] ?? dataProtection.ro}</a>
+    </span>
   </div>
 </footer>
 
 <style>
+  .site-footer__legal {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+  }
   .site-footer {
     background: rgba(5, 16, 33, 0.35);
     border-top: 1px solid var(--line);
