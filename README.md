@@ -94,7 +94,8 @@ from the JS snippet it shows, and save it as the GitHub Actions variable
 ## Uptime check
 
 `.github/workflows/uptime.yml` runs every hour on `main` and checks that the site,
-the sitemap and the form handler answer. A failed run makes GitHub email the
+the sitemap answer. The form handler is not checked: Cloudflare's bot protection
+in front of it blocks requests from GitHub's servers. A failed run makes GitHub email the
 repository owner, as long as Actions notifications are on in GitHub's
 Settings > Notifications. GitHub pauses scheduled workflows after 60 days with
 no commits, and you can re-enable it from the Actions tab.

@@ -1,4 +1,4 @@
-# Hourly check that the website and the form service answer.
+# Hourly check that the website answers.
 # A failed run makes GitHub email the repository owner (Settings > Notifications >
 # Actions: "Only notify for failed workflows"). Scheduled runs use the default branch.
 name: Uptime check
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check site and form service
+      - name: Check site
         run: |
           # Status code of a URL, retried a few times so one network blip doesn't alert.
           status() {
@@ -35,8 +35,8 @@ jobs:
           check GET https://logitrade.md/ 200
           check GET https://logitrade.md/en/contact/ 200
           check GET https://logitrade.md/sitemap.xml 200
-          # The form handler only accepts POST, so 405 on GET means it is up.
-          check GET https://aventurine.tech/static-forms/ 405
+          # The form handler (aventurine.tech/static-forms/) is not checked here: it sits
+          # behind Cloudflare, whose bot protection answers 403 to GitHub's servers.
           if ! curl -s --max-time 20 https://logitrade.md/ | grep -q 'Logitrade'; then
             echo "::error::Home page loaded but does not look like the Logitrade site"; failed=1
           fi
